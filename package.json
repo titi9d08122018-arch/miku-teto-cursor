@@ -1,0 +1,62 @@
+{
+  "name": "miku-teto-cursor",
+  "version": "1.0.0",
+  "description": "Miku & Teto animated 3D-rigged sticker desktop cursor & sprite sheet studio for Windows and macOS",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:monitor": "swiftc -O src/native/mac-input-monitor.swift -o src/bin/mac-input-monitor && chmod +x src/bin/mac-input-monitor",
+    "build:win": "electron-builder --win",
+    "build:mac": "electron-builder --mac",
+    "build:linux": "electron-builder --linux"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/titi9d08122018-arch/miku-teto-cursor.git"
+  },
+  "keywords": ["cursor", "desktop-pet", "miku", "teto", "electron", "spritesheet"],
+  "author": "Miku & Teto Cursor Studio",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.mikuteto.cursor",
+    "productName": "Miku & Teto Cursor",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "!src/bin/**/*",
+      "!src/native/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "src/bin",
+        "to": "bin",
+        "filter": ["**/*"]
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "mac": {
+      "category": "public.app-category.entertainment",
+      "target": [
+        "dmg",
+        "zip"
+      ]
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ]
+    }
+  }
+}

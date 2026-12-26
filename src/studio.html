@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Miku & Teto Cursor — Desktop Studio</title>
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --card: #ffffff;
+      --border: #e2e5ec;
+      --fg: #171b24;
+      --muted: #647084;
+      --accent: #49DAC9;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #11141c;
+        --card: #1a1f2b;
+        --border: #2a3142;
+        --fg: #f1f4f9;
+        --muted: #98a4b8;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      font-size: 13px;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px; }
+    .header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .tabs { display: flex; gap: 4px; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 4px; }
+    button {
+      font: inherit;
+      color: var(--fg);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    button:focus-visible, input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    button.active { background: var(--accent); color: #fff; border-color: transparent; }
+    .tab-btn { border-radius: 8px; border: 0; background: transparent; color: var(--muted); position: relative; }
+    .tab-btn[aria-selected="true"] { background: var(--card); color: var(--fg); }
+    .tab-btn[aria-selected="true"]::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 0; border-bottom: 2.5px solid var(--accent); }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 820px) { .grid2 { grid-template-columns: 1fr; } }
+    .compass { display: grid; grid-template-columns: repeat(3, 38px); gap: 6px; }
+    .compass button { width: 38px; height: 38px; padding: 0; display: grid; place-items: center; }
+    .arena { width: 100%; height: 380px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); overflow: hidden; position: relative; cursor: none; }
+    .strips { display: flex; flex-direction: column; gap: 10px; }
+    .strip-item { border: 1px solid var(--border); border-radius: 12px; padding: 10px; background: var(--bg); cursor: pointer; }
+    .strip-scroll { overflow-x: auto; margin-top: 6px; }
+    .muted { color: var(--muted); font-size: 12px; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="card header">
+      <div class="row">
+        <canvas id="brand" width="38" height="38" style="border-radius:10px;border:1px solid var(--border);background:var(--bg)"></canvas>
+        <div>
+          <div style="font-weight:700;font-size:15px">Miku &amp; Teto Cursor — Desktop Studio</div>
+          <div class="muted">Atajo global: Cmd + Shift + M · Click izq/der, arrastrar, scroll y espera con voces reales</div>
+        </div>
+      </div>
+
+      <div role="tablist" aria-label="Vistas" class="tabs">
+        <button id="t-play" type="button" role="tab" aria-selected="false" class="tab-btn">Play</button>
+        <button id="t-sheet" type="button" role="tab" aria-selected="true" class="tab-btn">Sprite sheet</button>
+      </div>
+
+      <div class="row">
+        <button id="btn-miku" type="button" class="active">Miku</button>
+        <button id="btn-teto" type="button">Teto</button>
+        <button id="btn-sound" type="button" class="active">Voz: ON</button>
+        <button id="btn-desktop-toggle" type="button" class="active">Mascota: ON</button>
+      </div>
+    </header>
+
+    <section id="p-play" role="tabpanel" aria-labelledby="t-play" hidden class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:10px">
+        <span class="muted">Prueba click izquierdo, click derecho, arrastrar, scroll o déjala quieta para verla sentarse y dormir.</span>
+        <div class="row">
+          <button id="play-dance" type="button">Bailar ♪</button>
+          <button id="play-sing" type="button">Cantar</button>
+          <button id="play-spin" type="button">Girar 360°</button>
+          <button id="play-sit" type="button">Sentarse</button>
+          <button id="play-sleep" type="button">Dormir ♪</button>
+        </div>
+      </div>
+      <div id="arena" class="arena"><canvas id="play-cv" style="width:100%;height:100%;display:block"></canvas></div>
+    </section>
+
+    <section id="p-sheet" role="tabpanel" aria-labelledby="t-sheet" style="display:flex;flex-direction:column;gap:14px">
+      <div class="grid2">
+        <div class="card" style="display:grid;place-items:center">
+          <canvas id="stage" width="440" height="360" style="max-width:100%;height:auto"></canvas>
+        </div>
+        <div class="card" style="display:flex;flex-direction:column;gap:12px">
+          <div>
+            <div class="muted" style="margin-bottom:6px;font-weight:600">Animaciones</div>
+            <div id="clips" class="row"></div>
+          </div>
+          <div style="border-top:1px solid var(--border);padding-top:10px">
+            <div class="row" style="justify-content:space-between;margin-bottom:6px">
+              <div class="row">
+                <button id="prev" type="button" aria-label="Anterior">‹</button>
+                <button id="pp" type="button" aria-label="Pausar">❚❚</button>
+                <button id="next" type="button" aria-label="Siguiente">›</button>
+              </div>
+              <span id="readout" class="muted">Frame 1 of 24</span>
+            </div>
+            <input id="scrub" type="range" min="0" max="23" value="0" />
+          </div>
+          <div class="row" style="justify-content:space-between;border-top:1px solid var(--border);padding-top:10px;align-items:flex-start">
+            <div>
+              <div class="muted" style="margin-bottom:6px;font-weight:600">Dirección</div>
+              <div id="compass" class="compass"></div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;flex:1;min-width:190px">
+              <div class="row">
+                <button type="button" data-sp="0.25" class="sp">0.25x</button>
+                <button type="button" data-sp="0.5" class="sp">0.5x</button>
+                <button type="button" data-sp="1" class="sp active">1x</button>
+              </div>
+              <div class="row">
+                <button id="bones" type="button">Show bones</button>
+                <button id="exp-clip" type="button">PNG clip</button>
+                <button id="exp-all" type="button">PNG completo</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-weight:700;margin-bottom:10px">Sprite sheet (17 animaciones)</div>
+        <div id="strips" class="strips"></div>
+      </div>
+    </section>
+  </div>
+
+  <script src="./engine.js"></script>
+  <script src="./controller.js"></script>
+  <script>
+    (function () {
+      const E = window.MikuTetoEngine;
+      const st = { view: 'sheet', charId: 'miku', clipId: 'sit', dirIndex: 6, speed: 1, playing: true, frame: 0, accum: 0, showBones: false, enabled: true, soundEnabled: true, volume: 0.65 };
+      const $ = (id) => document.getElementById(id);
+
+      E.SoundFX.preload();
+      E.onAssetsReady(() => refreshUI());
+
+      function syncDesktop() {
+        E.SoundFX.enabled = st.soundEnabled;
+        E.SoundFX.volume = st.volume;
+        if (window.desktopAPI) {
+          window.desktopAPI.setState({ charId: st.charId, showBones: st.showBones, enabled: st.enabled, soundEnabled: st.soundEnabled, volume: st.volume });
+        }
+      }
+      if (window.desktopAPI) {
+        window.desktopAPI.onStateUpdate((s) => {
+          st.charId = s.charId;
+          st.showBones = s.showBones;
+          st.enabled = s.enabled;
+          if (typeof s.soundEnabled === 'boolean') st.soundEnabled = s.soundEnabled;
+          if (typeof s.volume === 'number') st.volume = s.volume;
+          E.SoundFX.enabled = st.soundEnabled;
+          E.SoundFX.volume = st.volume;
+          refreshUI();
+        });
+      }
+
+      function getClip() { return E.CLIPS.find((c) => c.id === st.clipId) || E.CLIPS[0]; }
+      function getDir() { return E.DIRECTIONS[st.dirIndex]; }
+
+      function refreshUI() {
+        document.documentElement.style.setProperty('--accent', E.CHARACTERS[st.charId].accent);
+        $('btn-miku').classList.toggle('active', st.charId === 'miku');
+        $('btn-teto').classList.toggle('active', st.charId === 'teto');
+        $('bones').classList.toggle('active', st.showBones);
+        $('btn-sound').classList.toggle('active', st.soundEnabled);
+        $('btn-sound').textContent = `Voz: ${st.soundEnabled ? 'ON' : 'OFF'}`;
+        $('btn-desktop-toggle').classList.toggle('active', st.enabled);
+        $('btn-desktop-toggle').textContent = `Mascota: ${st.enabled ? 'ON' : 'OFF'}`;
+        const bctx = $('brand').getContext('2d');
+        bctx.clearRect(0, 0, 38, 38);
+        E.drawCharacter(bctx, { charId: st.charId, clipId: 'idle', u: 0.1, yaw: -0.1, cx: 19, groundY: 42, scale: 18, showShadow: false, outlineWidth: 1.5 });
+        renderStrips();
+      }
+
+      function setView(v) {
+        st.view = v;
+        const isPlay = v === 'play';
+        $('t-play').setAttribute('aria-selected', String(isPlay));
+        $('t-sheet').setAttribute('aria-selected', String(!isPlay));
+        $('p-play').hidden = !isPlay;
+        $('p-sheet').hidden = isPlay;
+        if (isPlay) resizePlay();
+      }
+      $('t-play').onclick = () => setView('play');
+      $('t-sheet').onclick = () => setView('sheet');
+
+      $('btn-miku').onclick = () => { st.charId = 'miku'; syncDesktop(); refreshUI(); E.SoundFX.playVoice('miku', 'wake', { force: true }); };
+      $('btn-teto').onclick = () => { st.charId = 'teto'; syncDesktop(); refreshUI(); E.SoundFX.playVoice('teto', 'wake', { force: true }); };
+      $('btn-sound').onclick = () => { st.soundEnabled = !st.soundEnabled; syncDesktop(); refreshUI(); if (st.soundEnabled) E.SoundFX.playVoice(st.charId, 'leftClick', { force: true }); };
+      $('btn-desktop-toggle').onclick = () => { st.enabled = !st.enabled; syncDesktop(); refreshUI(); };
+      $('bones').onclick = () => { st.showBones = !st.showBones; syncDesktop(); refreshUI(); };
+
+      E.CLIPS.forEach((c) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.textContent = c.name; b.dataset.c = c.id;
+        b.onclick = () => { st.clipId = c.id; st.frame = 0; updateClipUI(); };
+        $('clips').appendChild(b);
+      });
+
+      function updateClipUI() {
+        const c = getClip();
+        document.querySelectorAll('#clips button').forEach((b) => b.classList.toggle('active', b.dataset.c === c.id));
+        $('scrub').max = String(c.frames - 1);
+        syncScrub();
+      }
+      function syncScrub() {
+        const c = getClip();
+        $('scrub').value = String(st.frame);
+        $('readout').textContent = `Frame ${st.frame + 1} of ${c.frames}`;
+      }
+
+      [0, 1, 2, 3, null, 4, 5, 6, 7].forEach((idx) => {
+        if (idx === null) { const d = document.createElement('div'); $('compass').appendChild(d); return; }
+        const b = document.createElement('button');
+        b.type = 'button'; b.textContent = E.DIRECTIONS[idx].arrow; b.dataset.d = String(idx);
+        b.onclick = () => { st.dirIndex = idx; document.querySelectorAll('#compass button').forEach((x) => x.classList.toggle('active', Number(x.dataset.d) === idx)); renderStrips(); };
+        if (idx === st.dirIndex) b.classList.add('active');
+        $('compass').appendChild(b);
+      });
+
+      $('prev').onclick = () => { st.playing = false; $('pp').textContent = '▶'; st.frame = (st.frame - 1 + getClip().frames) % getClip().frames; syncScrub(); };
+      $('next').onclick = () => { st.playing = false; $('pp').textContent = '▶'; st.frame = (st.frame + 1) % getClip().frames; syncScrub(); };
+      $('pp').onclick = () => { st.playing = !st.playing; $('pp').textContent = st.playing ? '❚❚' : '▶'; };
+      $('scrub').oninput = () => { st.playing = false; $('pp').textContent = '▶'; st.frame = Number($('scrub').value); syncScrub(); };
+      document.querySelectorAll('.sp').forEach((b) => { b.onclick = () => { st.speed = Number(b.dataset.sp); document.querySelectorAll('.sp').forEach((x) => x.classList.toggle('active', x === b)); }; });
+
+      function savePNG(url, name) { const a = document.createElement('a'); a.href = url; a.download = name; a.click(); }
+      $('exp-clip').onclick = () => savePNG(E.renderSpriteSheetPNG({ charId: st.charId, clipId: st.clipId, yaw: getDir().yaw, showBones: st.showBones }), `${st.charId}_${st.clipId}.png`);
+      $('exp-all').onclick = () => savePNG(E.renderSpriteSheetPNG({ charId: st.charId, clipId: null, yaw: getDir().yaw, showBones: st.showBones, cellSize: 96 }), `${st.charId}_spritesheet.png`);
+
+      const stripMap = new Map();
+      E.CLIPS.forEach((clip) => {
+        const item = document.createElement('div'); item.className = 'strip-item';
+        item.innerHTML = `<div style="display:flex;justify-content:space-between;font-weight:700"><span>${clip.name}</span><span class="muted">${clip.stripFrames} frames · ${clip.duration}s</span></div>`;
+        const sc = document.createElement('div'); sc.className = 'strip-scroll';
+        const cv = document.createElement('canvas'); cv.width = clip.stripFrames * 74; cv.height = 88;
+        sc.appendChild(cv); item.appendChild(sc);
+        item.onclick = () => { st.clipId = clip.id; st.frame = 0; updateClipUI(); };
+        $('strips').appendChild(item);
+        stripMap.set(clip.id, { cv, clip });
+      });
+
+      function renderStrips() {
+        const yaw = getDir().yaw;
+        stripMap.forEach(({ cv, clip }) => {
+          const ctx = cv.getContext('2d'); ctx.clearRect(0, 0, cv.width, cv.height);
+          for (let i = 0; i < clip.stripFrames; i++) {
+            E.drawCharacter(ctx, { charId: st.charId, clipId: clip.id, u: i / clip.stripFrames, yaw, cx: i * 74 + 37, groundY: 73, scale: 26, showBones: st.showBones, outlineWidth: 2 });
+          }
+        });
+      }
+
+      // Interactive Play arena powered by exact same CatCursor-style PetController!
+      const playCtrl = window.PetController.create({
+        x: 240,
+        y: 190,
+        scale: 1.05,
+        onVoice: (kind, opts) => E.SoundFX.playVoice(st.charId, kind, opts),
+      });
+      function resizePlay() {
+        const r = $('arena').getBoundingClientRect();
+        $('play-cv').width = Math.max(300, Math.round(r.width));
+        $('play-cv').height = Math.max(240, Math.round(r.height));
+      }
+      $('arena').addEventListener('pointermove', (e) => {
+        const r = $('arena').getBoundingClientRect();
+        playCtrl.pointerMove(e.clientX - r.left, e.clientY - r.top, performance.now());
+      });
+      $('arena').addEventListener('pointerdown', (e) => {
+        if (e.button === 2) playCtrl.mouseEvent({ type: 'rightDown' });
+        else if (e.button === 1) playCtrl.mouseEvent({ type: 'middleDown' });
+        else playCtrl.mouseEvent({ type: 'leftDown' });
+      });
+      window.addEventListener('pointerup', () => playCtrl.mouseEvent({ type: 'leftUp' }));
+      $('arena').addEventListener('wheel', (e) => {
+        e.preventDefault();
+        playCtrl.mouseEvent({ type: 'scroll', dy: e.deltaY });
+      }, { passive: false });
+      $('arena').addEventListener('contextmenu', (e) => e.preventDefault());
+
+      $('play-dance').onclick = () => { playCtrl.triggerAction('dance', { sound: 'dance', forceVoice: true }); if (window.desktopAPI) window.desktopAPI.triggerAction('dance'); };
+      $('play-sing').onclick = () => { playCtrl.triggerAction('sing', { sound: 'sing', forceVoice: true }); if (window.desktopAPI) window.desktopAPI.triggerAction('sing'); };
+      $('play-spin').onclick = () => { playCtrl.triggerAction('spin', { sound: 'spin', forceVoice: true }); if (window.desktopAPI) window.desktopAPI.triggerAction('spin'); };
+      $('play-sit').onclick = () => { playCtrl.triggerAction('sit'); if (window.desktopAPI) window.desktopAPI.triggerAction('sit'); };
+      $('play-sleep').onclick = () => { playCtrl.triggerAction('sleep', { duration: 12 }); if (window.desktopAPI) window.desktopAPI.triggerAction('sleep'); };
+
+      let lastTs = performance.now();
+      function tick(ts) {
+        const dt = Math.min(0.05, (ts - lastTs) / 1000); lastTs = ts;
+        if (st.view === 'sheet') {
+          const c = getClip();
+          if (st.playing) {
+            st.accum += dt * st.speed;
+            const fd = c.duration / c.frames;
+            if (st.accum >= fd) { st.frame = (st.frame + Math.floor(st.accum / fd)) % c.frames; st.accum %= fd; syncScrub(); }
+          }
+          const cv = $('stage'), ctx = cv.getContext('2d');
+          ctx.clearRect(0, 0, cv.width, cv.height);
+          ctx.beginPath(); ctx.ellipse(220, 290, 140, 40, 0, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(128,128,128,0.12)'; ctx.fill();
+          E.drawCharacter(ctx, { charId: st.charId, clipId: c.id, u: st.frame / c.frames, yaw: getDir().yaw, cx: 220, groundY: 280, scale: 86, showBones: st.showBones, outlineWidth: 5 });
+        } else {
+          const cv = $('play-cv'), ctx = cv.getContext('2d');
+          ctx.clearRect(0, 0, cv.width, cv.height);
+          const f = playCtrl.update(dt);
+          E.drawCharacter(ctx, { charId: st.charId, clipId: f.clipId, u: f.u, yaw: f.yaw, look: f.look, blend: f.blend, inertia: f.inertia, cx: f.x, groundY: f.y + 36, scale: 46, showBones: st.showBones, outlineWidth: 3.5 });
+        }
+        requestAnimationFrame(tick);
+      }
+
+      updateClipUI();
+      refreshUI();
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
